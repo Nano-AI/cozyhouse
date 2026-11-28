@@ -152,6 +152,10 @@ const KONAMI_SEQUENCE = [
   'a',
 ] as const;
 
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+const UNDO_KEYS = IS_MAC ? '⌘Z' : 'Ctrl+Z';
+const REDO_KEYS = IS_MAC ? '⇧⌘Z' : 'Ctrl+Shift+Z';
+
 const CELEBRATION_REASONS = new Set([
   'place',
   'move',
@@ -1683,6 +1687,20 @@ export class HudController {
 
       spotlightsHost.innerHTML = '';
       const pad = 6;
+      // Punch a rounded hole in the dim/blur scrim for each ring so the highlighted UI stays crisp.
+      const holes = rings
+        .map((rect) => {
+          const x = rect.left - pad;
+          const y = rect.top - pad;
+          const w = rect.width + pad * 2;
+          const h = rect.height + pad * 2;
+          const r = Math.min(14, w / 2, h / 2);
+          return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+        })
+        .join('');
+      scrim.style.clipPath = holes
+        ? `path(evenodd, "M0 0H${window.innerWidth}V${window.innerHeight}H0Z${holes}")`
+        : '';
       for (const rect of rings) {
         const ring = document.createElement('div');
         ring.className = 'tutorial-spotlight';
@@ -2054,7 +2072,7 @@ export class HudController {
       21,
     );
     this.undoBtn.className = 'icon-btn';
-    this.undoBtn.dataset.tooltip = 'Undo';
+    this.undoBtn.dataset.tooltip = `Undo (${UNDO_KEYS})`;
     this.undoBtn.setAttribute('aria-label', 'Undo (Cmd/Ctrl+Z)');
 
     this.redoBtn = this.makeBtn(
@@ -2068,7 +2086,7 @@ export class HudController {
       21,
     );
     this.redoBtn.className = 'icon-btn';
-    this.redoBtn.dataset.tooltip = 'Redo';
+    this.redoBtn.dataset.tooltip = `Redo (${REDO_KEYS})`;
     this.redoBtn.setAttribute('aria-label', 'Redo (Cmd/Ctrl+Shift+Z)');
 
     this.undoRedoGroupEl.append(divUndo, this.undoBtn, this.redoBtn);
@@ -2087,7 +2105,7 @@ export class HudController {
       21,
     );
     rotLeftBtn.className = 'icon-btn';
-    rotLeftBtn.dataset.tooltip = 'Rotate Left';
+    rotLeftBtn.dataset.tooltip = 'Turn view left (Q)';
     rotLeftBtn.setAttribute('aria-label', 'Rotate view left 90 degrees');
 
     const rotRightBtn = this.makeBtn(
@@ -2101,7 +2119,7 @@ export class HudController {
       21,
     );
     rotRightBtn.className = 'icon-btn';
-    rotRightBtn.dataset.tooltip = 'Rotate Right';
+    rotRightBtn.dataset.tooltip = 'Turn view right (E)';
     rotRightBtn.setAttribute('aria-label', 'Rotate view right 90 degrees');
 
     const zoomOutBtn = this.makeBtn(
@@ -2115,7 +2133,7 @@ export class HudController {
       21,
     );
     zoomOutBtn.className = 'icon-btn hud-desktop-only';
-    zoomOutBtn.dataset.tooltip = 'Zoom Out';
+    zoomOutBtn.dataset.tooltip = 'Zoom out (-)';
     zoomOutBtn.setAttribute('aria-label', 'Zoom out');
 
     const zoomInBtn = this.makeBtn(
@@ -2129,7 +2147,7 @@ export class HudController {
       21,
     );
     zoomInBtn.className = 'icon-btn hud-desktop-only';
-    zoomInBtn.dataset.tooltip = 'Zoom In';
+    zoomInBtn.dataset.tooltip = 'Zoom in (+)';
     zoomInBtn.setAttribute('aria-label', 'Zoom in');
 
     const resetViewBtn = this.makeBtn(
@@ -2143,13 +2161,13 @@ export class HudController {
       21,
     );
     resetViewBtn.className = 'icon-btn';
-    resetViewBtn.dataset.tooltip = 'Reset View';
+    resetViewBtn.dataset.tooltip = 'Re-center the camera';
     resetViewBtn.setAttribute('aria-label', 'Reset camera view');
 
     this.wallViewBtnEl = document.createElement('button');
     this.wallViewBtnEl.type = 'button';
     this.wallViewBtnEl.className = 'icon-btn wall-view-btn has-caret';
-    this.wallViewBtnEl.dataset.tooltip = 'Walls: Auto';
+    this.wallViewBtnEl.dataset.tooltip = 'Walls: fade when in the way';
     this.wallViewBtnEl.setAttribute('aria-label', 'Wall visibility & ceiling');
     this.wallViewBtnEl.setAttribute('aria-haspopup', 'menu');
     this.wallViewBtnEl.setAttribute('aria-expanded', 'false');
@@ -2168,7 +2186,7 @@ export class HudController {
     this.viewBtnEl = document.createElement('button');
     this.viewBtnEl.type = 'button';
     this.viewBtnEl.className = 'icon-btn view-pov-btn has-caret';
-    this.viewBtnEl.dataset.tooltip = 'Camera View · View from a guest or Angel’s POV';
+    this.viewBtnEl.dataset.tooltip = 'First-person views';
     this.viewBtnEl.setAttribute('aria-label', 'Camera View — View from a guest or Angel’s POV');
     this.viewBtnEl.setAttribute('aria-haspopup', 'dialog');
     this.viewBtnEl.setAttribute('aria-expanded', 'false');
@@ -2197,7 +2215,7 @@ export class HudController {
       21,
     );
     this.cinematicBtnEl.className = 'icon-btn cinematic-btn';
-    this.cinematicBtnEl.dataset.tooltip = 'Cinematic';
+    this.cinematicBtnEl.dataset.tooltip = 'Cinematic orbit (hides buttons)';
     this.cinematicBtnEl.setAttribute('aria-label', 'Cinematic Mode');
 
     centerIsland.append(
@@ -2245,7 +2263,7 @@ export class HudController {
     this.visitorsBtnEl = document.createElement('button');
     this.visitorsBtnEl.type = 'button';
     this.visitorsBtnEl.className = 'island-btn visitors-btn';
-    this.visitorsBtnEl.dataset.tooltip = 'Visitors';
+    this.visitorsBtnEl.dataset.tooltip = 'Guests, staff & invites';
     this.visitorsBtnEl.setAttribute('aria-label', 'Visitors');
     this.visitorsBtnEl.appendChild(createIconEl('visitors', 20));
     this.visitorCountEl = document.createElement('span');
@@ -2260,7 +2278,7 @@ export class HudController {
     this.shareBtnEl = document.createElement('button');
     this.shareBtnEl.type = 'button';
     this.shareBtnEl.className = 'icon-btn share-btn tooltip-right';
-    this.shareBtnEl.dataset.tooltip = 'Share your house';
+    this.shareBtnEl.dataset.tooltip = 'Take a shareable polaroid';
     this.shareBtnEl.setAttribute('aria-label', 'Share your house as a Polaroid');
     this.shareBtnEl.appendChild(createStorybookIconEl('polaroid', 22));
     this.shareBtnEl.addEventListener('click', () => {
@@ -2285,7 +2303,7 @@ export class HudController {
     this.helpBtnEl = document.createElement('button');
     this.helpBtnEl.type = 'button';
     this.helpBtnEl.className = 'icon-btn help-btn tooltip-right';
-    this.helpBtnEl.dataset.tooltip = 'Controls & Info';
+    this.helpBtnEl.dataset.tooltip = 'Controls & quick tour';
     this.helpBtnEl.setAttribute('aria-label', 'Controls and Info');
     this.helpBtnEl.appendChild(createIconEl('info', 21));
     this.helpBtnEl.addEventListener('click', () => {
@@ -2296,7 +2314,7 @@ export class HudController {
     this.menuBtnEl = document.createElement('button');
     this.menuBtnEl.type = 'button';
     this.menuBtnEl.className = 'icon-btn menu-btn tooltip-right';
-    this.menuBtnEl.dataset.tooltip = 'Menu';
+    this.menuBtnEl.dataset.tooltip = 'Houses, saving & settings';
     this.menuBtnEl.setAttribute('aria-label', 'House menu');
     this.menuBtnEl.appendChild(createIconEl('menu', 21));
     this.menuBtnEl.addEventListener('click', () => {
@@ -2897,10 +2915,10 @@ export class HudController {
       policy === 'open' ? 'Open' : policy === 'full' ? 'Full' : 'Closed';
     const tip =
       policy === 'open'
-        ? 'Open — guests arrive on their own'
+        ? 'Open: guests drop in'
         : policy === 'full'
-          ? 'Full — current guests stay, no new arrivals'
-          : 'Closed — no arrivals, sending guests home';
+          ? 'Full: no new guests'
+          : 'Closed: guests head home';
     this.houseOpenBtnEl.dataset.tooltip = tip;
     this.houseOpenBtnEl.removeAttribute('title');
     this.houseOpenBtnEl.setAttribute('aria-label', `${tip} (click to cycle)`);
@@ -5079,10 +5097,10 @@ export class HudController {
     }
     const tooltip =
       mode === 'translucent'
-        ? 'Walls: Transparent'
+        ? 'Walls: see-through'
         : mode === 'solid'
-          ? 'Walls: Solid'
-          : 'Walls: Auto';
+          ? 'Walls: solid'
+          : 'Walls: fade when in the way';
     const isOpen = this.activePopover === 'walls';
     this.wallViewBtnEl.dataset.tooltip = tooltip;
     this.wallViewBtnEl.removeAttribute('title');
@@ -5155,10 +5173,10 @@ export class HudController {
     }
     this.viewBtnEl.dataset.tooltip =
       mode === 'angel_pov'
-        ? 'Angel’s POV active · Click to switch view'
+        ? 'Angel view (click to switch)'
         : mode === 'visitor_pov'
-          ? 'First-Person POV active · Click to switch view'
-          : 'Camera View · View from a guest or Angel’s POV';
+          ? 'Guest view (click to switch)'
+          : 'First-person views';
     this.viewBtnEl.removeAttribute('title');
     this.viewBtnEl.setAttribute('aria-expanded', String(isOpen));
     this.viewBtnEl.classList.toggle('active-trigger', isOpen || inPov);
@@ -6501,7 +6519,7 @@ export class HudController {
     this.helpPopoverEl.appendChild(tourBtn);
 
     const ghLink = document.createElement('a');
-    ghLink.className = 'help-github-btn';
+    ghLink.className = 'help-github-btn is-github';
     ghLink.href = 'https://github.com/Nano-AI/cozyhouse';
     ghLink.target = '_blank';
     ghLink.rel = 'noopener noreferrer';
@@ -6512,7 +6530,7 @@ export class HudController {
     this.helpPopoverEl.appendChild(ghLink);
 
     const liLink = document.createElement('a');
-    liLink.className = 'help-github-btn';
+    liLink.className = 'help-github-btn is-linkedin';
     liLink.href = 'https://www.linkedin.com/in/adityanb';
     liLink.target = '_blank';
     liLink.rel = 'noopener noreferrer';
@@ -8427,7 +8445,7 @@ export class HudController {
     const muted = this.audioModule?.isMuted() ?? false;
     this.soundBtnEl.innerHTML = '';
     this.soundBtnEl.appendChild(createIconEl(muted ? 'soundOff' : 'soundOn', 21));
-    this.soundBtnEl.dataset.tooltip = muted ? 'Sound Off' : 'Sound';
+    this.soundBtnEl.dataset.tooltip = muted ? 'Unmute' : 'Mute';
     this.soundBtnEl.removeAttribute('title');
     this.soundBtnEl.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
     this.soundBtnEl.classList.toggle('muted-state', muted);
